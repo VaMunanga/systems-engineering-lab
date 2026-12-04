@@ -1,0 +1,17 @@
+[
+    {
+        "name": "Rice",
+        "quantity": 3,
+        "price_cents": 150
+    },
+    {
+        "name": "Chicken",
+        "quantity": -2,
+        "price_cents": 200
+    },
+    {
+        "name": "Drink",
+        "quantity": 5,
+        "price_cents": 50
+    }
+]

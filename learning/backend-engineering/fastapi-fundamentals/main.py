@@ -1,6 +1,15 @@
 import re
+from unittest.mock import Base
 
 from fastapi import FastAPI
+from pydantic import BaseModel
+
+
+class OrderItem(BaseModel):
+    vendor_id:int
+    food:str
+    quantity: int
+
 
 app = FastAPI()
 
@@ -83,6 +92,11 @@ def get_vendors_by_query(active:bool | None = None , limit:int |None = None):
         if vendor['active']==active or active is None :
             results.append(vendor)
     return results[:limit]
+
+
+@app.post("/orders")
+def make_order(order:OrderItem):
+    return order
 
 
     

@@ -2,13 +2,13 @@ import re
 from unittest.mock import Base
 
 from fastapi import FastAPI
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 
 class OrderItem(BaseModel):
-    vendor_id:int
-    food:str
-    quantity: int
+    vendor_id:int = Field(gt=0,description="Greater than zero")
+    food:str = Field(min_length=3,max_length=100)
+    quantity: int = Field(gt=0,le=20,description = "Greater than zero")
 
 
 app = FastAPI()

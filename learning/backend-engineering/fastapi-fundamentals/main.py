@@ -1,3 +1,5 @@
+import re
+
 from fastapi import FastAPI
 
 app = FastAPI()
@@ -47,20 +49,22 @@ tengai_vendors = [
             {
                 "vendor_id":1,
                 "name": "Tina",
-                "location": "HIT Small Gate",
                 "active":True
             },
             {
                 "vendor_id":2,
                 "name": "Melz",
-                "location": "HIT Small Gate",
                 "active":True
             },
             {
                 "vendor_id":3,
                 "name": "Kule",
-                "location": "HIT Small Gate",
                 "active":False
+            },
+            {
+                "vendor_id":4,
+                "name": "Franny",
+                "active":False                
             }
         ]
 @app.get("/vendor/{vendor_id}")
@@ -70,4 +74,16 @@ def get_vendor(vendor_id:int):
             return vendor
     else:
         return {"error": "Not Found"}
+
+
+@app.get("/vendors")
+def get_vendors_by_query(active:bool | None = None , limit:int |None = None):
+    results = []
+    for vendor in tengai_vendors:
+        if vendor['active']==active or active is None :
+            results.append(vendor)
+    return results[:limit]
+
+
     
+

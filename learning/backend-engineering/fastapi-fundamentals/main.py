@@ -43,3 +43,31 @@ def get_vendor():
         "active":True
 
     }
+tengai_vendors = [
+            {
+                "vendor_id":1,
+                "name": "Tina",
+                "location": "HIT Small Gate",
+                "active":True
+            },
+            {
+                "vendor_id":2,
+                "name": "Melz",
+                "location": "HIT Small Gate",
+                "active":True
+            },
+            {
+                "vendor_id":3,
+                "name": "Kule",
+                "location": "HIT Small Gate",
+                "active":False
+            }
+        ]
+@app.get("/vendor/{vendor_id}")
+def get_vendor(vendor_id:int):
+    for vendor in tengai_vendors:
+        if vendor['vendor_id']==vendor_id:
+            return vendor
+    else:
+        return {"error": "Not Found"}
+    

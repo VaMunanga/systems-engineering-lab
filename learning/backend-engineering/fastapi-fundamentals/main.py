@@ -3,6 +3,7 @@ from unittest.mock import Base
 
 from fastapi import FastAPI
 from pydantic import BaseModel, Field
+from fastapi import HTTPException
 
 
 class OrderItem(BaseModel):
@@ -82,7 +83,7 @@ def get_vendor(vendor_id:int):
         if vendor['vendor_id']==vendor_id:
             return vendor
     else:
-        return {"error": "Not Found"}
+        raise HTTPException(status_code=404, detail="Vendor not found")
 
 
 @app.get("/vendors")
@@ -96,7 +97,15 @@ def get_vendors_by_query(active:bool | None = None , limit:int |None = None):
 
 @app.post("/orders")
 def make_order(order:OrderItem):
-    return order
+    for vendor in tengai_vendors:
+        if vendor['vendor_id'] == order.vendor_id:
+            if vendor['active'] == False:
+                raise HTTPException(status_code=409 ,detail="Vendor cannot take orders currently at the moment")
+            else:
+                return order
+    
+    raise HTTPException(status_code=404, detail= "Vendor not found")
+
 
 
     

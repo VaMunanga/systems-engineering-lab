@@ -11,6 +11,60 @@ class OrderItem(BaseModel):
     food:str = Field(min_length=3,max_length=100)
     quantity: int = Field(gt=0,le=20,description = "Greater than zero")
 
+class OrderResponse(BaseModel):
+    order_id:int
+    vendor_id:int
+    food:str
+    quantity:int
+    status:str
+
+
+class VendorResponse(BaseModel):
+    vendor_id:int
+    name:str
+    active:bool
+
+class PublicVendorResponse(BaseModel):
+    vendor_id:int
+    name:str
+    active:bool
+
+class AdminVendorResponse(PublicVendorResponse):
+    daily_revenue:float
+    commission_due:float
+    total_orders:int
+
+    
+
+class MenuItemResponse(BaseModel):
+    item_id:int=Field(gt=0)
+    name:str=Field(min_length= 8, max_length=100)
+    price:float=Field(ge=0)
+    available:bool
+
+menu_items = [
+    {
+        "item_id":1,
+        "name": "Sadza and Chicken",
+        "price": 1.50,
+        "available": True,
+        "production_cost":0.90     
+     },
+     {
+        "item_id":2,
+        "name": "Rice and Chicken",
+        "price": 1.50,
+        "available": True,
+        "production_cost":0.85         
+    },
+    {
+        "item_id":3,
+        "name": "Sadza and Chicken Stew",
+        "price": 1.50,
+        "available": True,
+        "production_cost":0.90     
+    }
+]
 
 app = FastAPI()
 
@@ -26,23 +80,15 @@ def home():
         "service": "Tengai API"
     }
 
-@app.get("/menu")
-def getmenu():
-    menu= [
-            {
-                "id": 1,
-                "name": "Rice and chicken grilled",
-                "price_cents":150,
-                "available": True
-            },
-            {
-                "id": 2,
-                "name": "Sadza and chicken stew",
-                "price_cents":150,
-                "available": False
-            }
-        ]
-    return menu
+@app.get("/menu",response_model=list[MenuItemResponse])
+def getmenu(available:bool):
+    results=[]
+    for menu in menu_items:
+        if menu["available"] == available:
+            results.append(menu)
+    return results
+
+    
 
     
 
@@ -59,25 +105,38 @@ tengai_vendors = [
             {
                 "vendor_id":1,
                 "name": "Tina",
-                "active":True
+                "active":True,
+                "daily_revenue":60,
+                "commission_due":3.00,
+                "total_orders": 40
             },
             {
                 "vendor_id":2,
                 "name": "Melz",
-                "active":True
+                "active":True,
+                "daily_revenue": 105.5,
+                "commission_due":4.5,
+                "total_orders":58
             },
             {
                 "vendor_id":3,
                 "name": "Kule",
-                "active":False
+                "active":False,
+                "daily_revenue": 88,
+                "commission_due":3.8,
+                "total_orders":54
+
             },
             {
                 "vendor_id":4,
                 "name": "Franny",
-                "active":False                
+                "active":False,
+                "daily_revenue": 60,
+                "commission_due":3.75,
+                "total_orders":54           
             }
-        ]
-@app.get("/vendor/{vendor_id}")
+                ]
+@app.get("/vendor/{vendor_id}",response_model=VendorResponse)
 def get_vendor(vendor_id:int):
     for vendor in tengai_vendors:
         if vendor['vendor_id']==vendor_id:
@@ -86,8 +145,8 @@ def get_vendor(vendor_id:int):
         raise HTTPException(status_code=404, detail="Vendor not found")
 
 
-@app.get("/vendors")
-def get_vendors_by_query(active:bool | None = None , limit:int |None = None):
+@app.get("/vendors",response_model=list[VendorResponse])
+def get_vendors_by_query(active:bool | None = None , limit:int |None = None)->list:
     results = []
     for vendor in tengai_vendors:
         if vendor['active']==active or active is None :
@@ -95,16 +154,32 @@ def get_vendors_by_query(active:bool | None = None , limit:int |None = None):
     return results[:limit]
 
 
-@app.post("/orders")
+@app.post("/orders",response_model=OrderResponse)
 def make_order(order:OrderItem):
     for vendor in tengai_vendors:
         if vendor['vendor_id'] == order.vendor_id:
             if vendor['active'] == False:
                 raise HTTPException(status_code=409 ,detail="Vendor cannot take orders currently at the moment")
             else:
-                return order
+                order_data = order.model_dump()
+                order_data["order_id"]=1
+                order_data["status"]="PENDING_VENDOR_ACCEPTANCE"
+                return order_data
     
     raise HTTPException(status_code=404, detail= "Vendor not found")
+
+@app.get("/public/vendors",response_model=list[PublicVendorResponse])
+def get_vendors():
+    return tengai_vendors
+
+@app.get("/admin/vendors",response_model=list[AdminVendorResponse])
+def get_vendors():
+    return tengai_vendors
+
+
+
+
+        
 
 
 

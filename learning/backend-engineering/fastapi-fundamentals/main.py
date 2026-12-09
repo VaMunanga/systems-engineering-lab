@@ -153,8 +153,8 @@ def get_vendors_by_query(active:bool | None = None , limit:int |None = None)->li
             results.append(vendor)
     return results[:limit]
 
-
-@app.post("/orders",response_model=OrderResponse)
+tengai_orders = []
+@app.post("/orders",response_model=OrderResponse,status_code=201)
 def make_order(order:OrderItem):
     for vendor in tengai_vendors:
         if vendor['vendor_id'] == order.vendor_id:
@@ -162,11 +162,26 @@ def make_order(order:OrderItem):
                 raise HTTPException(status_code=409 ,detail="Vendor cannot take orders currently at the moment")
             else:
                 order_data = order.model_dump()
-                order_data["order_id"]=1
+                order_data["order_id"]= len(order_data) + 1
                 order_data["status"]="PENDING_VENDOR_ACCEPTANCE"
-                return order_data
+                tengai_orders.append(order_data)
+                return tengai_orders
     
     raise HTTPException(status_code=404, detail= "Vendor not found")
+
+@app.get("/orders",response_model= OrderItem)
+def get_orders(order:OrderItem):
+    return tengai_orders
+
+@app.get("/orders/{order_id}",response_model=list[OrderItem])
+def get_order(order_id:int):
+    for the_order in tengai_orders:
+        if the_order['order_id']==order_id:
+            
+            return the_order
+    else:
+        raise HTTPException(status_code=404, detail="Order not found")
+
 
 @app.get("/public/vendors",response_model=list[PublicVendorResponse])
 def get_vendors():
@@ -175,6 +190,9 @@ def get_vendors():
 @app.get("/admin/vendors",response_model=list[AdminVendorResponse])
 def get_vendors():
     return tengai_vendors
+
+tengai_orders = []
+
 
 
 

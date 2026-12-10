@@ -162,18 +162,21 @@ def make_order(order:OrderItem):
                 raise HTTPException(status_code=409 ,detail="Vendor cannot take orders currently at the moment")
             else:
                 order_data = order.model_dump()
-                order_data["order_id"]= len(order_data) + 1
+                order_data["order_id"]= len(tengai_orders) + 1
                 order_data["status"]="PENDING_VENDOR_ACCEPTANCE"
                 tengai_orders.append(order_data)
-                return tengai_orders
+                print("RETURN VALUE: ", tengai_orders)
+                print("RETURN TYPE",type(tengai_orders))
+                return order_data
     
     raise HTTPException(status_code=404, detail= "Vendor not found")
 
-@app.get("/orders",response_model= OrderItem)
-def get_orders(order:OrderItem):
+@app.get("/orders",response_model= list[OrderItem])
+def get_orders():
+    print("RETURNED VALUE", tengai_orders)
     return tengai_orders
 
-@app.get("/orders/{order_id}",response_model=list[OrderItem])
+@app.get("/orders/{order_id}",response_model=OrderResponse)
 def get_order(order_id:int):
     for the_order in tengai_orders:
         if the_order['order_id']==order_id:
@@ -191,7 +194,6 @@ def get_vendors():
 def get_vendors():
     return tengai_vendors
 
-tengai_orders = []
 
 
 

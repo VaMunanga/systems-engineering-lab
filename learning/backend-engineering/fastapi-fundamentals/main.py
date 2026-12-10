@@ -1,9 +1,12 @@
 import re
+import logging
 from unittest.mock import Base
-
 from fastapi import FastAPI
 from pydantic import BaseModel, Field
 from fastapi import HTTPException
+
+logging.basicConfig(level=logging.INFO)
+logger = logging.getLogger(__name__)
 
 
 class OrderItem(BaseModel):
@@ -160,14 +163,21 @@ def make_order(order:OrderItem):
         if vendor['vendor_id'] == order.vendor_id:
             if vendor['active'] == False:
                 raise HTTPException(status_code=409 ,detail="Vendor cannot take orders currently at the moment")
+                logger.info("Order rejected: vendor_id=%s is inactive",order.vendor_id)
             else:
                 order_data = order.model_dump()
                 order_data["order_id"]= len(tengai_orders) + 1
+                logger.info(
+                    "Creating order for vendor_id=%s",
+                    order.vendor_id
+                )
                 order_data["status"]="PENDING_VENDOR_ACCEPTANCE"
                 tengai_orders.append(order_data)
                 print("RETURN VALUE: ", tengai_orders)
                 print("RETURN TYPE",type(tengai_orders))
                 return order_data
+                logger.info("Order stored: order_id=%s",order_data['order_id'])
+
     
     raise HTTPException(status_code=404, detail= "Vendor not found")
 
@@ -193,6 +203,7 @@ def get_vendors():
 @app.get("/admin/vendors",response_model=list[AdminVendorResponse])
 def get_vendors():
     return tengai_vendors
+
 
 
 

@@ -4,6 +4,7 @@ from unittest.mock import Base
 from fastapi import FastAPI
 from pydantic import BaseModel, Field
 from fastapi import HTTPException
+from datetime import datetime, timezone
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
@@ -205,6 +206,23 @@ def get_vendors():
     return tengai_vendors
 
 
+# does the code below actually return http status 200 when the order is accepted?
+
+@app.post("/orders/{order_id}/accepted")
+def accept_order(order_id:int):
+    for the_order in tengai_orders:
+        if the_order["order_id"]==order_id:
+            if the_order["status"] == "VENDOR_ACCEPTED":
+                return the_order
+            elif the_order["status"] != "PENDING_VENDOR_ACCEPTANCE":
+                raise HTTPException(status_code=409, detail="Order cannot be accepted at this stage")
+            the_order["status"] = "VENDOR_ACCEPTED"
+            accepted_time = datetime.now(timezone.utc).isoformat()
+            the_order["accepted_at"] = accepted_time
+            return the_order
+
+        
+    raise HTTPException(status_code=404, detail="Order not found")
 
 
 

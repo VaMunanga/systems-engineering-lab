@@ -1,9 +1,10 @@
 from urllib import response
-
+import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from main import app 
 from main import get_vendors_by_query,tengai_orders
+from copy import deepcopy
 
 client = TestClient(app)
 
@@ -72,19 +73,7 @@ def test_order_is_stored():
     
 ##learning about test driven develeopment and api testing at the same time 
 
-def test_accept_pending_order():
-
-    #Aarranging the data and all 
-    tengai_orders.clear()
-
-    tengai_orders.append({
-  "order_id": 1,
-  "vendor_id": 1,
-  "food": "Sadza and Chicken",
-  "quantity": 1,
-  "status": "PENDING_VENDOR_ACCEPTANCE"
-})
-
+def test_accept_pending_order(pending_orders):
     #acting on the data
     response = client.post("/orders/1/accepted")
     print(response.status_code)
@@ -107,6 +96,71 @@ def test_accept_pending_order():
     assert tengai_orders[0]["status"] == "VENDOR_ACCEPTED"
     
 
+@pytest.fixture
+
+def clean_orders():
+    tengai_orders.clear()
+
+    yield
+
+    tengai_orders.clear()
+
+
+#fixture fo rpending orders 
+@pytest.fixture
+
+def pending_orders(clean_orders):
+    order = {
+  "order_id": 1,
+  "vendor_id": 1,
+  "food": "Sadza and Chicken",
+  "quantity": 1,
+  "status": "PENDING_VENDOR_ACCEPTANCE"
+}
+    tengai_orders.append(order)
+
+    return order
+
+def test_accept_twice(pending_orders):
+    response1 = client.post("/orders/1/accepted")
+    response2 = client.post("/orders/1/accepted")
+
+    assert response1.status_code == 200
+    assert response2.status_code == 200 
+    assert response1.json()['accepted_at'] == response2.json()['accepted_at']
+
+@pytest.fixture
+def expired_order(clean_orders):
+    order = {
+      "order_id": 1,
+      "vendor_id": 1,
+      "food": "Sadza and Chicken",
+      "quantity": 1,
+      "status": "ORDER_EXPIRED"
+    }
+    tengai_orders.append(order)
     
+    return order
+
+def test_expired_order(expired_order):
+    before = client.get("/orders/1").json()
+    response = client.post("orders/1/accepted")
+    
+    assert response.status_code == 409
+    after = client.get("/orders/1").json()
+    
+    assert before == after
+
+def test_nonexistent_order(pending_orders):
+    before = deepcopy(tengai_orders)
+    response = client.post("orders/5/accepted")
+
+    assert response.status_code == 404
+    after = client.get("/orders")
+    assert tengai_orders == before
 
 
+def test_empty_order_storage(clean_orders):
+    response = client.get("/orders")
+    assert response.status_code == 200 
+    assert response.json() == []
